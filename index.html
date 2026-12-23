@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World News</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#bb1919">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="World News">
+
+<style>
+  :root {
+    --red: #bb1919;
+    --background: #f2f2f2;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --muted: #595959;
+    --size: 18px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: var(--size);
+    line-height: 1.4;
+  }
+
+  /* ---- Top area: red header + toolbar, always visible ---- */
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+  header {
+    background: var(--red);
+    color: white;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.5em;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .controls .label { font-size: 0.8em; margin-left: 10px; }
+  .controls button {
+    font-size: 0.85em;
+    font-weight: bold;
+    background: white;
+    color: var(--red);
+    border: 2px solid white;
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .controls button.active {
+    background: #7a0f0f;
+    color: white;
+  }
+
+  /* ---- Toolbar (scrolls sideways if there are many buttons) ---- */
+  .toolbar {
+    background: #222;
+    padding: 8px 12px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .toolbar button {
+    font-size: 0.9em;
+    font-weight: bold;
+    background: #444;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 16px;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .toolbar button.active { background: var(--red); }
+
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  /* ---- Pictures ---- */
+  .thumb { background: #cfcfcf; }
+  .picture, .placeholder {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    display: block;
+  }
+  .picture { object-fit: cover; }
+  .placeholder {
+    background: #3a3a3a;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4px;
+    font-family: Georgia, serif;
+    font-size: 1em;
+  }
+
+  /* ---- Story cards ---- */
+  .grid { display: grid; gap: 14px; align-items: start; }
+
+  .card {
+    background: var(--card);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  }
+  .card-body { padding: 10px 14px 14px; }
+
+  .card h2 {
+    margin: 0 0 6px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.1em;
+    line-height: 1.25;
+  }
+  .card h2 a { color: var(--text); text-decoration: none; }
+  .card h2 a:hover { text-decoration: underline; }
+
+  .card p {
+    margin: 0 0 8px;
+    font-size: 0.9em;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+   .meta { color: var(--muted); font-size: 0.8em; margin-bottom: 6px; }
+  .original {
+    color: var(--muted);
+    font-size: 0.85em;
+    font-style: italic;
+    margin-bottom: 6px;
+  }
+  .meta strong { color: var(--red); }
+  .badge {
+    display: inline-block;
+    background: var(--red);
+    color: white;
+    font-weight: bold;
+    border-radius: 4px;
+    padding: 1px 7px;
+    margin-right: 6px;
+  }
+  .badge.single { background: #8a8a8a; }
+
+  /* ---- The bias bar ---- */
+  .bias { margin: 4px 0 8px; }
+  .bias-bar { display: flex; height: 24px; border-radius: 6px; overflow: hidden; }
+  .seg {
+    color: white;
+    font-weight: bold;
+    font-size: 0.8em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+  }
+  .seg-left { background: #1f5fa8; }
+  .seg-center { background: #7d7d7d; }
+  .seg-right { background: #b3261e; }
+  .bias-label { color: var(--muted); font-size: 0.75em; margin-top: 3px; }
+  .bias-none { color: var(--muted); font-size: 0.75em; }
+  .bias-thin .bias-bar { opacity: 0.4; }
+  .rating {
+    display: inline-block;
+    font-size: 0.7em;
+    font-weight: bold;
+    color: white;
+    border-radius: 10px;
+    padding: 1px 8px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .rating-left { background: #1f5fa8; }
+  .rating-center { background: #7d7d7d; }
+  .rating-right { background: #b3261e; }
+  .rating-unrated { background: #e0e0e0; color: #444; }
+  .rating-funding { background: #ffffff; color: #444; border: 1px solid #999; }
+
+  .read-more {
+    display: inline-block;
+    background: var(--red);
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 0.9em;
+    padding: 8px 14px;
+    border-radius: 6px;
+  }
+
+  /* ---- "Show all sources" ---- */
+  details.sources { margin-top: 6px; }
+  details.sources summary {
+    cursor: pointer;
+    color: var(--red);
+    font-weight: bold;
+    font-size: 0.85em;
+    padding: 6px 0;
+  }
+  details.sources ul { margin: 4px 0 0; padding-left: 0; list-style: none; }
+  details.sources li {
+    font-size: 0.85em;
+    padding: 6px 0;
+    border-top: 1px solid #e3e3e3;
+  }
+  details.sources li a { color: var(--text); }
+  details.sources li .when { color: var(--muted); }
+
+  /* ---- VIEW 1: List (small picture on the left) ---- */
+  body.view-list .grid { grid-template-columns: 1fr; }
+  body.view-list .card { display: flex; }
+  body.view-list .thumb { flex: 0 0 200px; }
+  body.view-list .thumb .picture,
+  body.view-list .thumb .placeholder { height: 100%; aspect-ratio: auto; min-height: 110px; }
+  body.view-list .card-body { padding: 10px 14px; flex: 1; }
+  body.view-list .read-more { display: none; }
+  body.view-list .card p { -webkit-line-clamp: 2; }
+  @media (min-width: 1300px) {
+    body.view-list .grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    body.view-list .thumb { flex: 0 0 120px; }
+    body.view-list .card p { display: none; }
+  }
+
+  /* ---- VIEW 2: Cards (smaller pictures in a grid) ---- */
+  body.view-cards .grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+  /* ---- VIEW 3: Big pictures ---- */
+  body.view-big .grid { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+  body.view-big .card h2 { font-size: 1.4em; }
+  @media (max-width: 500px) {
+    body.view-big .grid { grid-template-columns: 1fr; }
+  }
+
+  /* ---- Back to top button ---- */
+  #top-button {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    background: var(--red);
+    color: white;
+    border: none;
+    border-radius: 30px;
+    font-size: 0.9em;
+    font-weight: bold;
+    padding: 12px 18px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+</style>
+</head>
+
+<body class="view-list">
+
+<div class="top">
+  <header>
+    <h1>World News</h1>
+    <div class="controls">
+      <span class="label">View:</span>
+      <button id="btn-list"  onclick="setView('list')">List</button>
+      <button id="btn-cards" onclick="setView('cards')">Cards</button>
+      <button id="btn-big"   onclick="setView('big')">Big</button>
+      <span class="label">Text:</span>
+      <button onclick="changeSize(-2)" aria-label="Smaller text">A-</button>
+      <button onclick="changeSize(2)" aria-label="Bigger text">A+</button>
+    </div>
+  </header>
+  <nav class="toolbar" id="toolbar"></nav>
+</div>
+
+<main>
+  <div id="count" class="meta"></div>
+  <div id="news" class="grid"><p>Loading the news...</p></div>
+</main>
+
+<button id="top-button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })">&#8593; Top</button>
+
+<script>
+  let allStories = [];
+  let updatedAt = "";
+  let currentFilter = "All";
+
+  const TOPICS = ["All", "Global Politics", "Economy", "Wars", "UK", "Europe",
+                  "Cyprus", "Greece", "Middle East", "America", "Asia", "Africa", "Science"];
+
+  // ---------- Text size buttons ----------
+  let textSize = 18;
+  function changeSize(change) {
+    textSize = Math.min(28, Math.max(14, textSize + change));
+    document.documentElement.style.setProperty("--size", textSize + "px");
+  }
+
+  // ---------- View buttons (List / Cards / Big) ----------
+  function setView(name) {
+    document.body.className = "view-" + name;
+    ["list", "cards", "big"].forEach(function (v) {
+      document.getElementById("btn-" + v).classList.toggle("active", v === name);
+    });
+    try { localStorage.setItem("view", name); } catch (e) {}
+  }
+
+  // ---------- Helper: "3 hours ago" ----------
+  function timeAgo(isoText) {
+    if (!isoText) return "";
+    const minutes = Math.round((Date.now() - new Date(isoText)) / 60000);
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return minutes + " min ago";
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return hours + (hours === 1 ? " hour ago" : " hours ago");
+    const days = Math.round(hours / 24);
+    return days + (days === 1 ? " day ago" : " days ago");
+  }
+
+  // ---------- Helper: make a picture (or a grey placeholder) ----------
+  function makePicture(story) {
+    function placeholder() {
+      const box = document.createElement("div");
+      box.className = "placeholder";
+      box.textContent = story.outlets[0];
+      return box;
+    }
+    const wrapper = document.createElement("div");
+    wrapper.className = "thumb";
+
+    if (!story.image) {
+      wrapper.appendChild(placeholder());
+      return wrapper;
+    }
+    const img = document.createElement("img");
+    img.className = "picture";
+    img.src = story.image;
+    img.alt = "";
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = function () { img.replaceWith(placeholder()); };
+    wrapper.appendChild(img);
+    return wrapper;
+  }
+
+// ---------- Helper: which side does a rating belong to? ----------
+  function ratingClass(rating) {
+    if (rating === "Left" || rating === "Lean Left") return "left";
+    if (rating === "Center") return "center";
+    if (rating === "Lean Right" || rating === "Right") return "right";
+    return "unrated";
+  }
+
+  // ---------- Helper: the bias bar (Left / Centre / Right) ----------
+  function makeBiasBar(story) {
+    const bias = story.bias;
+    const box = document.createElement("div");
+    box.className = "bias";
+    if (!bias || !bias.rated) {
+      box.classList.add("bias-none");
+      box.textContent = "Bias: none of these sources has a published rating yet";
+      return box;
+    }
+    const percent = function (n) { return Math.round(100 * n / bias.rated); };
+    if (bias.rated < 3) box.classList.add("bias-thin");
+
+    const bar = document.createElement("div");
+    bar.className = "bias-bar";
+    [["left", "Left"], ["center", "Centre"], ["right", "Right"]].forEach(function (pair) {
+      const count = bias[pair[0]];
+      if (!count) return;
+      const part = document.createElement("div");
+      part.className = "seg seg-" + pair[0];
+      part.style.flexGrow = count;
+      part.textContent = percent(count) + "%";
+      bar.appendChild(part);
+    });
+    box.appendChild(bar);
+
+    const label = document.createElement("div");
+    label.className = "bias-label";
+    label.textContent = "Left " + percent(bias.left) + "%  ·  Centre " + percent(bias.center) +
+      "%  ·  Right " + percent(bias.right) + "%   (" + bias.rated + " of " + bias.total +
+      " sources rated)" +
+      (bias.rated < 3 ? " - too few ratings for a reliable picture" : "");
+    box.appendChild(label);
+
+    // Name the state-funded outlets, if there are any
+    const funded = [];
+    story.sources.forEach(function (s) {
+      if (s.funding && s.funding.indexOf("State") === 0 && funded.indexOf(s.outlet) < 0) {
+        funded.push(s.outlet);
+      }
+    });
+    if (funded.length) {
+      const note = document.createElement("div");
+      note.className = "bias-label";
+      note.textContent = "State-funded or state-run sources: " + funded.join(", ");
+      box.appendChild(note);
+    }
+    return box;
+  }
+
+  // ---------- Helper: build one story card ----------
+  function makeCard(story) {
+    const card = document.createElement("article");
+    card.className = "card";
+    card.appendChild(makePicture(story));
+
+    const body = document.createElement("div");
+    body.className = "card-body";
+
+    const title = document.createElement("h2");
+    const titleLink = document.createElement("a");
+    titleLink.href = story.link;
+    titleLink.target = "_blank";
+    titleLink.rel = "noopener";
+    titleLink.textContent = story.title;
+    title.appendChild(titleLink);
+
+    // Line under the headline: "6 sources  BBC, Al Jazeera, France 24 +3 · 2 hours ago"
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const badge = document.createElement("span");
+    badge.className = "badge" + (story.source_count === 1 ? " single" : "");
+    badge.textContent = story.source_count === 1 ? "1 source" : story.source_count + " sources";
+    meta.appendChild(badge);
+
+    let names = story.outlets.slice(0, 3).join(", ");
+    if (story.outlets.length > 3) names += " +" + (story.outlets.length - 3);
+    const outletText = document.createElement("strong");
+    outletText.textContent = names;
+    meta.appendChild(outletText);
+    meta.append("  ·  " + timeAgo(story.published));
+
+    const description = document.createElement("p");
+    description.textContent = story.description;
+
+    const link = document.createElement("a");
+    link.className = "read-more";
+    link.href = story.link;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "Read more";
+
+    const parts = [title];
+    if (story.original_title) {
+      const original = document.createElement("div");
+      original.className = "original";
+      original.textContent = story.original_title;
+      parts.push(original);
+    }
+    parts.push(meta, makeBiasBar(story), description, link);
+    body.append(...parts);
+
+    // Expandable list of every outlet that covered the story
+    if (story.sources.length > 1) {
+      const details = document.createElement("details");
+      details.className = "sources";
+      const summary = document.createElement("summary");
+      summary.textContent = "Show all " + story.source_count + " sources";
+      details.appendChild(summary);
+
+      const list = document.createElement("ul");
+      story.sources.forEach(function (source) {
+        const item = document.createElement("li");
+        const name = document.createElement("strong");
+        name.textContent = source.outlet + " ";
+        const a = document.createElement("a");
+        a.href = source.link;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = source.title;
+        const when = document.createElement("span");
+        when.className = "when";
+        when.textContent = "  (" + timeAgo(source.published) + ")";
+        const tag = document.createElement("span");
+        tag.className = "rating rating-" + ratingClass(source.rating);
+        tag.textContent = source.rating;
+        item.append(name, tag);
+        if (source.funding) {
+          const funding = document.createElement("span");
+          funding.className = "rating rating-funding";
+          funding.textContent = source.funding;
+          item.appendChild(funding);
+        }
+        item.appendChild(document.createElement("br"));
+        item.append(a, when);
+        if (source.original_title) {
+          const original = document.createElement("div");
+          original.className = "original";
+          original.textContent = source.original_title;
+          item.appendChild(original);
+        }
+        list.appendChild(item);
+      });
+      details.appendChild(list);
+      body.appendChild(details);
+    }
+
+    card.appendChild(body);
+    return card;
+  }
+
+  // ---------- Show the stories that match the chosen button ----------
+  function showStories() {
+    const matching = allStories.filter(function (s) {
+      return currentFilter === "All" || s.topics.includes(currentFilter);
+    });
+    // Stories arrive already ranked: most widely covered and freshest first
+    const shown = matching.slice(0, currentFilter === "All" ? 30 : 20);
+
+    const page = document.getElementById("news");
+    page.innerHTML = "";
+    shown.forEach(function (story) { page.appendChild(makeCard(story)); });
+
+    let text = shown.length + " stories";
+    if (currentFilter !== "All" && shown.length < 20) {
+      text += " (only " + shown.length + " found in the last 48 hours)";
+    }
+    if (updatedAt) {
+      text += "  ·  updated " + timeAgo(updatedAt);
+    }
+    document.getElementById("count").textContent = text;
+    window.scrollTo({ top: 0 });
+  }
+
+  // ---------- Build the toolbar buttons ----------
+  function buildToolbar() {
+    const bar = document.getElementById("toolbar");
+    bar.innerHTML = "";
+    TOPICS.forEach(function (name) {
+      const button = document.createElement("button");
+      button.textContent = name;
+      if (name === currentFilter) button.classList.add("active");
+      button.onclick = function () {
+        currentFilter = name;
+        buildToolbar();
+        showStories();
+      };
+      bar.appendChild(button);
+    });
+  }
+
+  // ---------- Start: restore the last view, then load the news ----------
+  let savedView = "list";
+  try { savedView = localStorage.getItem("view") || "list"; } catch (e) {}
+  setView(savedView);
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+
+  fetch("stories.json")
+    .then(function (response) { return response.json(); })
+    .then(function (data) {
+      allStories = data.stories;
+      updatedAt = data.updated;
+      buildToolbar();
+      showStories();
+    })
+    .catch(function (error) {
+      document.getElementById("news").textContent =
+        "Could not load the news. Did you run group_news.py? " + error;
+    });
+</script>
+
+</body>
+</html>
