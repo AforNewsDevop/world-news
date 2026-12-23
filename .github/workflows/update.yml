@@ -1,0 +1,68 @@
+name: Update news and publish
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"     # every 3 hours
+  workflow_dispatch:            # lets you press a button to run it now
+  push:
+    branches: [main]            # also runs whenever you upload changed files
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the news reader
+        run: pip install feedparser
+
+      - name: Remember pictures and translations between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            news.json
+            translations.json
+          key: news-cache-${{ github.run_id }}
+          restore-keys: news-cache-
+
+      - name: 1. Collect the news
+        run: python collect_news.py
+
+      - name: 2. Translate into English
+        run: python translate_news.py
+
+      - name: 3. Group and sort
+        run: python group_news.py
+
+      - name: Assemble the website
+        run: |
+          mkdir site
+          cp index.html manifest.webmanifest sw.js stories.json site/
+          cp -r icons site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
