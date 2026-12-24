@@ -19,6 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30          # never run longer than this
     steps:
       - uses: actions/checkout@v4
 
@@ -40,12 +41,16 @@ jobs:
 
       - name: 1. Collect the news
         run: python collect_news.py
+        timeout-minutes: 12
 
       - name: 2. Translate into English
         run: python translate_news.py
+        timeout-minutes: 8
+        continue-on-error: true
 
       - name: 3. Group and sort
         run: python group_news.py
+        timeout-minutes: 5
 
       - name: Assemble the website
         run: |
