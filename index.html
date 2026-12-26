@@ -272,6 +272,59 @@
     cursor: pointer;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   }
+  /* ---- Phones: smaller header, compact list, two-column cards ---- */
+  @media (max-width: 700px) {
+    :root { --size: 16px; }
+    main { padding: 8px; }
+    header { padding: 6px 10px; gap: 4px; }
+    header h1 { font-size: 1.2em; }
+    .controls { gap: 4px; }
+    .controls .label { display: none; }
+    .controls button { font-size: 0.75em; padding: 4px 9px; }
+
+    /* only the topic bar stays pinned; the red header scrolls away to save space */
+    .top { display: contents; }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 6px 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+    .toolbar button { font-size: 0.8em; padding: 6px 12px; }
+
+    /* List: a small picture of fixed size beside each headline */
+    body.view-list .grid { gap: 8px; }
+    body.view-list .card { align-items: flex-start; }
+    body.view-list .thumb {
+      flex: 0 0 104px;
+      align-self: flex-start;
+      margin: 8px 0 8px 8px;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    body.view-list .thumb .picture,
+    body.view-list .thumb .placeholder {
+      width: 104px;
+      height: 78px;
+      min-height: 0;
+      aspect-ratio: auto;
+      font-size: 0.7em;
+    }
+    body.view-list .card-body { min-width: 0; padding: 8px 10px; }
+    body.view-list .card h2 { font-size: 1em; }
+    body.view-list .card p { display: none; }
+
+    /* Cards: two small cards side by side */
+    body.view-cards .grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    body.view-cards .card h2 { font-size: 0.95em; }
+    body.view-cards .card p { display: none; }
+    body.view-cards .read-more { display: none; }
+    body.view-cards .card-body { padding: 8px 10px 10px; }
+
+    /* Big: one story at a time */
+    body.view-big .grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 
@@ -309,7 +362,7 @@
                   "Cyprus", "Greece", "Middle East", "America", "Asia", "Africa", "Science"];
 
   // ---------- Text size buttons ----------
-  let textSize = 18;
+  let textSize = window.innerWidth < 700 ? 16 : 18;
   function changeSize(change) {
     textSize = Math.min(28, Math.max(14, textSize + change));
     document.documentElement.style.setProperty("--size", textSize + "px");

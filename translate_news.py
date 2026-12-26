@@ -47,7 +47,7 @@ def work(text):
     if state["blocked"] or time.time() - started > MAX_SECONDS:
         state["blocked"] = True
         return text, ""
-    time.sleep(0.15)          # be polite: do not hammer the translation service
+    time.sleep(0.5)          # be polite: do not hammer the translation service
     result = translate(text)
     if not result:
         time.sleep(1)
@@ -95,7 +95,7 @@ print(f"  {len(needed)} new texts to translate.")
 failed = 0
 if needed:
     print("Translating ...")
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         for text, result in pool.map(work, needed):
             if result:
                 memory[text] = result
