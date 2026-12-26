@@ -20,6 +20,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30          # never run longer than this
+    env:
+      SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
       - uses: actions/checkout@v4
 
@@ -52,10 +54,16 @@ jobs:
         run: python group_news.py
         timeout-minutes: 5
 
+      - name: 4. Remember the week's biggest stories
+        run: python notify.py archive
+        timeout-minutes: 3
+        continue-on-error: true
+
       - name: Assemble the website
         run: |
           mkdir site
           cp index.html manifest.webmanifest sw.js stories.json site/
+          if [ -f archive.json ]; then cp archive.json site/; fi
           cp -r icons site/
 
       - uses: actions/upload-pages-artifact@v3
