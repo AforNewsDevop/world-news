@@ -1,0 +1,47 @@
+name: Notifications and weekly email
+
+on:
+  schedule:
+    - cron: "10 16-21 * * *"     # every evening hour; the program only sends at 8pm local time
+    - cron: "10 11-16 * * 6"     # Saturday hours; the program only sends at 3pm local time
+  workflow_dispatch:              # the "send a test now" button
+    inputs:
+      what:
+        description: "Which one do you want to send right now?"
+        type: choice
+        options:
+          - daily
+          - weekly
+        default: daily
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      TIMEZONE: Europe/London        # change to Europe/Nicosia for Cyprus, Europe/Athens for Greece
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      EMAIL_USER: ${{ secrets.EMAIL_USER }}
+      EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+      EMAIL_TO: ${{ secrets.EMAIL_TO }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test (sends immediately)
+        if: github.event_name == 'workflow_dispatch'
+        run: python notify.py ${{ inputs.what }}
+        env:
+          FORCE: "1"
+
+      - name: Evening notifications
+        if: github.event_name == 'schedule' && github.event.schedule == '10 16-21 * * *'
+        run: python notify.py daily
+
+      - name: Saturday email
+        if: github.event_name == 'schedule' && github.event.schedule == '10 11-16 * * 6'
+        run: python notify.py weekly
