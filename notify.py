@@ -171,7 +171,7 @@ def build_digest(entries, week_start, week_end):
 def send_email(subject, text, page):
     user = os.environ.get("EMAIL_USER", "").strip()
     password = os.environ.get("EMAIL_APP_PASSWORD", "").strip()
-    to = os.environ.get("EMAIL_TO", "").strip() or user
+    to = ", ".join(os.environ.get("EMAIL_TO", "").replace(",", " ").replace(";", " ").split()) or user
     if not user or not password:
         print("The secrets EMAIL_USER and EMAIL_APP_PASSWORD are not set, so I cannot send email.")
         raise SystemExit(1)
